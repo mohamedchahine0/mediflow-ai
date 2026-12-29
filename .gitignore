@@ -2,5 +2,12 @@
 .env
 __pycache__/
 .pytest_cache/
+*.sqlite
+*.sqlite3
 *.db
-.streamlit/secrets.toml
+data/demo_pdfs/
+node_modules/
+.next/
+.env.local
+
+demo-logs/
