@@ -1,23 +1,94 @@
-# MediFlow AI — Integrated hackathon demo
-**Synthetic health-insurance claims only.** Automate repetitive checks and route judgment calls to staff. No automatic payments.
+# MediFlow AI
 
-## Run
-```bash
-python -m pip install -r requirements.txt
-python -m pytest -q
-python -m agents.benchmark
-python -m evaluation.evaluate
-python -m streamlit run app.py
-```
-Open the main dashboard, PDF Intake and Policy RAG pages. On PDF Intake, choose the demonstration lot, enable adaptive RAG and click Extract and process. The first claim proposes 96 TND, the second requests the missing prescription. The main dashboard displays both.
+**Health-insurance claims triage with a human in the loop.** MediFlow reads a claim dossier, checks it against the contract, proposes a reimbursement with its evidence, and sends every doubtful case to an employee.
+
+[![CI](https://github.com/mohamedchahine0/mediflow-ai/actions/workflows/mediflow-validation.yml/badge.svg)](https://github.com/mohamedchahine0/mediflow-ai/actions/workflows/mediflow-validation.yml)
+
+> Hackathon prototype on **synthetic data only**. It never pays anything and never makes a medical decision.
+
+![MediFlow dashboard](docs/images/dashboard.png)
+
+## What it does
+
+- **Document intake:** text-layer PDFs, plus OCR (Tesseract) for scanned pages, with page-level evidence.
+- **Deterministic decision engine:** document checks, duplicate detection, integer arithmetic for money, and an independent verification step.
+- **Orchestration:** an optional LangGraph workflow (verification → calculation → evidence → critic → human review).
+- **Contract retrieval:** BM25 + character TF-IDF with reciprocal rank fusion; optional dense embeddings.
+- **Guarded local LLM:** Qwen2.5 through Ollama only *selects* clause IDs; Python renders the exact contract text.
+- **Optional GraphRAG:** Neo4j contract graph, with an explicit fallback when it is unavailable.
+- **Review workspace:** Next.js dashboard, FastAPI backend, SQLite dossier registry with append-only reviews.
+
+![Decision desk](docs/images/decision.png)
 
 ## Architecture
-PDF text extraction with page evidence → schema Claim → duplicate detection (batch + optional SQLite registry) → supervisor → deterministic verification and integer reimbursement → conditional contract retrieval → independent arithmetic/quote critic → review queue, exception groups and export.
 
-Retrieval defaults to BM25 + character TF-IDF vectors with reciprocal rank fusion. Optional dense embeddings: install requirements-ai.txt, set MEDIFLOW_EMBEDDINGS=1 and MEDIFLOW_EMBEDDING_MODEL to a local multilingual E5 model folder. Optional local Qwen2.5 answer generation: install Ollama, pull qwen2.5:3b, opt in on the RAG page. See QWEN.md. No API key required. Generated answers are not verified and never authorize money. No LLM required for demo.
+```mermaid
+flowchart LR
+    A[PDF or scan] --> B[Extraction and OCR]
+    B --> C[Verification]
+    C -->|complete| D[Calculation]
+    D --> E[Evidence retrieval]
+    E --> F[Independent critic]
+    F --> G[Human review]
+    C -->|missing or doubtful| G
+```
 
-## Evaluation
-Run pytest and the two benchmarks. The retrieval benchmark includes 20 hand-written development questions over four clauses. Report actual recall@k, precision@k, F1, MRR, latency. Decision benchmark: eight labeled scenarios and 1,000 synthetic claims. These are not independent production validation or measured staff savings.
+## Quick start
 
-## Scope
-One fictional medicine policy, one year, tagged searchable PDFs only. No OCR, handwriting, real health data, consultation/surgery policy, production authentication or payment. History is supplied by the user, and within-batch proposals reserve the cap. SQLite registry records intake only, not approval or payment. Human review is session-local. The deterministic critic is not an LLM. Neo4j is not required for this small corpus. The integrated branch does not replace teammates' branches; reconcile before merging.
+Requirements: Python 3.12+, Node.js 20.9+. For OCR, install [Tesseract](https://github.com/tesseract-ocr/tesseract).
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .\.venv\Scripts\Activate.ps1
+pip install -r requirements-api.txt -r requirements-ocr.txt -r requirements-intelligence.txt
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open <http://localhost:3000> and click **Lancer la démo rapide** (the interface is in French). API docs are at <http://127.0.0.1:8000/docs>.
+
+## Tests and evaluation
+
+```bash
+python -m pytest -q            # unit and integration tests
+python -m agents.benchmark     # decision scenarios
+python -m evaluation.evaluate  # retrieval metrics
+```
+
+| Check | Result on synthetic data |
+| --- | --- |
+| Automated tests | 61 passing |
+| Labelled decision scenarios | 8 / 8 correct |
+| Synthetic batch | 1,000 / 1,000 expected proposals |
+| Retrieval, 20 development questions | Recall@2 1.00, MRR 0.95 |
+
+These figures come from a small, hand-written development set. They are not a production validation.
+
+## Project layout
+
+| Folder | Content |
+| --- | --- |
+| `agents/` | Verification, calculation, critic, orchestration |
+| `api/` | FastAPI routes and dossier store |
+| `documents/` | PDF parsing, OCR, demo specimens |
+| `rag/` | Retrieval, knowledge graph, local LLM guardrail |
+| `evaluation/` | Retrieval and generation metrics |
+| `frontend/` | Next.js dashboard |
+| `docs/` | Setup guides and hackathon notes |
+
+Guides: [local LLM](docs/QWEN.md) · [LangGraph and Neo4j](docs/INTELLIGENCE.md) · [OCR workstation](docs/WORKSTATION.md) · [stable demo](docs/STABLE_DEMO.md)
+
+## Limitations
+
+One fictional medicine policy for one year. No handwriting recognition, authentication, real health data or payment. A production system would need security, privacy and independent evaluation work.
+
+## Team
+
+Built during a hackathon by [mohamedchahine0](https://github.com/mohamedchahine0) with teammates ghaith147 and ghostino8888.

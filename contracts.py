@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Literal
 
+
 @dataclass
 class Evidence:
     source: str
@@ -8,11 +9,13 @@ class Evidence:
     quote: str
     evidence_id: str
 
+
 @dataclass
 class Item:
     code: str
     quantity: int
     amount_millimes: int  # total for this line, not unit price
+
 
 @dataclass
 class Claim:
@@ -27,15 +30,16 @@ class Claim:
     prescription_codes: list[str] = field(default_factory=list)
     evidence: list[Evidence] = field(default_factory=list)
 
+
 @dataclass
 class Result:
     claim_id: str
-    status: Literal['READY_FOR_REVIEW', 'MISSING_DOCUMENTS', 'HUMAN_REVIEW']
+    status: Literal["READY_FOR_REVIEW", "MISSING_DOCUMENTS", "HUMAN_REVIEW"]
     proposed_millimes: int | None = None
     exceptions: list[str] = field(default_factory=list)
     evidence: list[Evidence] = field(default_factory=list)
-    explanation: str = ''
+    explanation: str = ""
     latency_ms: float = 0.0
 
-    engine: str = 'python'
+    engine: str = "python"
     trace: list[str] = field(default_factory=list)
